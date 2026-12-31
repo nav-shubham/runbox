@@ -1,0 +1,10 @@
+/target
+*.bak
+*.bak-*
+*.old
+*.tmp
+config.toml
+state.local.toml
+hkcu_path_backup.txt
+.DS_Store
+Thumbs.db

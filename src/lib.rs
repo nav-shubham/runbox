@@ -1,0 +1,14 @@
+pub mod cli;
+pub mod collisions;
+pub mod config;
+pub mod console;
+pub mod desktop;
+pub mod discovery;
+pub mod doctor;
+pub mod environment;
+pub mod launcher;
+pub mod paths;
+pub mod platforms;
+pub mod registry;
+pub mod update;
+pub mod uv_wrapper;
