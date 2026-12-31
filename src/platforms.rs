@@ -350,34 +350,29 @@ pub fn find_executable_on_path(name: &str) -> Option<PathBuf> {
 }
 
 pub fn is_executable_file(path: &Path) -> bool {
-    if !path.is_file() {
-        return false;
-    }
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        fs::metadata(path)
-            .map(|m| m.permissions().mode() & 0o111 != 0)
-            .unwrap_or(false)
+        path.is_file()
+            && fs::metadata(path)
+                .map(|m| m.permissions().mode() & 0o111 != 0)
+                .unwrap_or(false)
     }
     #[cfg(not(unix))]
     {
-        true
+        path.is_file()
     }
 }
 
 pub fn detect_terminal_emulator() -> Option<&'static str> {
-    for candidate in [
+    [
         "x-terminal-emulator",
         "gnome-terminal",
         "konsole",
         "xfce4-terminal",
-    ] {
-        if find_executable_on_path(candidate).is_some() {
-            return Some(candidate);
-        }
-    }
-    None
+    ]
+    .into_iter()
+    .find(|&candidate| find_executable_on_path(candidate).is_some())
 }
 
 pub fn check_script_crlf(script_path: &Path) -> bool {

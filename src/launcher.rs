@@ -199,18 +199,16 @@ fn exec_and_wait(mut cmd: Command, name: &str) -> i32 {
     install_parent_ctrl_c_handler();
     match cmd.status() {
         Ok(status) => {
-            if let Some(code) = status.code() {
-                code
-            } else {
-                #[cfg(unix)]
-                {
-                    use std::os::unix::process::ExitStatusExt;
-                    128 + status.signal().unwrap_or(1)
-                }
-                #[cfg(not(unix))]
-                {
-                    1
-                }
+            #[cfg(unix)]
+            {
+                use std::os::unix::process::ExitStatusExt;
+                status
+                    .code()
+                    .unwrap_or_else(|| 128 + status.signal().unwrap_or(1))
+            }
+            #[cfg(not(unix))]
+            {
+                status.code().unwrap_or(1)
             }
         }
         Err(e) => {

@@ -205,10 +205,7 @@ fn needs_migration(raw_table: &toml::Table) -> bool {
         Some(v) if v >= SCHEMA_VERSION as i64 => {}
         _ => return true,
     }
-    match raw_table.get("roots") {
-        Some(v) if v.is_table() => false,
-        _ => true,
-    }
+    !matches!(raw_table.get("roots"), Some(v) if v.is_table())
 }
 
 fn migrate_v1_to_v2_table(raw_table: &toml::Table) -> Config {

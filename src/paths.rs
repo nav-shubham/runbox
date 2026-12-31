@@ -204,7 +204,7 @@ pub fn upsert_managed_block(rc_file: &Path, block: &str) -> Result<&'static str,
 
     if !ranges.is_empty() {
         let (first_start, first_end) = ranges[0];
-        if ranges.len() == 1 && &original[first_start..first_end] == norm_block {
+        if ranges.len() == 1 && original[first_start..first_end] == norm_block {
             return Ok("unchanged");
         }
         let mut new_content = String::new();
@@ -487,8 +487,11 @@ mod win_reg {
             }
 
             let u16s: Vec<u16> = buf[..size as usize]
-                .chunks_exact(2)
-                .map(|c| u16::from_le_bytes([c[0], c[1]]))
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .copied()
+                .map(u16::from_le_bytes)
                 .collect();
             let end = u16s.iter().position(|&c| c == 0).unwrap_or(u16s.len());
             let decoded = String::from_utf16_lossy(&u16s[..end]);
