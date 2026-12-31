@@ -34,7 +34,7 @@ pub fn run_doctor(opts: DoctorOptions<'_>) -> bool {
     let os = OsKind::current();
     let mut all_ok = true;
 
-    println!("\nPyTool Diagnostic Check");
+    println!("\nrunbox Diagnostic Check");
     println!("=======================================================");
     println!("Platform: {}", os.as_str());
 

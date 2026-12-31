@@ -571,7 +571,7 @@ fn cmd_info(name: &str) -> i32 {
 
 fn cmd_init(no_discover: bool) -> i32 {
     let os = OsKind::current();
-    println!("Initializing PyTool environment ({})...", os.as_str());
+    println!("Initializing runbox environment ({})...", os.as_str());
 
     let cfg_path = get_config_path();
     let cfg = if !cfg_path.is_file() {
@@ -661,7 +661,7 @@ fn cmd_init(no_discover: bool) -> i32 {
         }
     }
 
-    println!("\nPyTool initialization complete.");
+    println!("\nrunbox initialization complete.");
     0
 }
 
