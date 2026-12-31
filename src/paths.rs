@@ -7,15 +7,17 @@ use crate::platforms::{
     home_dir, load_local_state, OsKind, DEFAULT_WINDOWS_ROOT,
 };
 
-pub const PATH_BLOCK_START: &str = "# >>> pytool >>>";
-pub const PATH_BLOCK_END: &str = "# <<< pytool <<<";
+pub const PATH_BLOCK_START: &str = "# >>> runbox >>>";
+pub const PATH_BLOCK_END: &str = "# <<< runbox <<<";
 
 pub fn get_projects_root() -> PathBuf {
-    if let Ok(env_home) = env::var("PYTOOL_HOME") {
-        let trimmed = env_home.trim();
-        if !trimmed.is_empty() {
-            let p = PathBuf::from(trimmed);
-            return p.canonicalize().unwrap_or(p);
+    for var in ["RUNBOX_HOME", "PYTOOL_HOME"] {
+        if let Ok(env_home) = env::var(var) {
+            let trimmed = env_home.trim();
+            if !trimmed.is_empty() {
+                let p = PathBuf::from(trimmed);
+                return p.canonicalize().unwrap_or(p);
+            }
         }
     }
 
@@ -27,7 +29,7 @@ pub fn get_projects_root() -> PathBuf {
         }
     }
 
-    // Portable detection: if the binary sits in <root>/bin/pytool[.exe]
+    // Portable detection: if the binary sits in <root>/bin/runbox[.exe]
     if let Ok(exe) = env::current_exe() {
         if let Some(bin_dir) = exe.parent() {
             let name_lower = bin_dir
@@ -36,11 +38,15 @@ pub fn get_projects_root() -> PathBuf {
                 .unwrap_or_default();
             if name_lower == "bin" {
                 if let Some(root) = bin_dir.parent() {
-                    if root.join("pytool").join("config.toml").is_file() {
+                    if root.join("runbox").join("config.toml").is_file()
+                        || root.join("pytool").join("config.toml").is_file()
+                    {
                         return root.to_path_buf();
                     }
                 }
-            } else if name_lower == "pytool" && bin_dir.join("config.toml").is_file() {
+            } else if (name_lower == "runbox" || name_lower == "pytool")
+                && bin_dir.join("config.toml").is_file()
+            {
                 if let Some(root) = bin_dir.parent() {
                     return root.to_path_buf();
                 }
@@ -56,7 +62,7 @@ pub fn get_projects_root() -> PathBuf {
 }
 
 pub fn get_launcher_dir() -> PathBuf {
-    get_projects_root().join("pytool")
+    get_projects_root().join("runbox")
 }
 
 pub fn get_commands_dir(os: OsKind) -> PathBuf {
@@ -67,7 +73,16 @@ pub fn get_commands_dir(os: OsKind) -> PathBuf {
 }
 
 pub fn get_config_path() -> PathBuf {
-    get_launcher_dir().join("config.toml")
+    let root = get_projects_root();
+    let runbox_cfg = root.join("runbox").join("config.toml");
+    if runbox_cfg.is_file() {
+        return runbox_cfg;
+    }
+    let legacy_cfg = root.join("pytool").join("config.toml");
+    if legacy_cfg.is_file() {
+        return legacy_cfg;
+    }
+    runbox_cfg
 }
 
 pub fn get_offline_bin_dir(root_dir: &Path) -> PathBuf {
@@ -400,7 +415,7 @@ pub fn setup_linux_path(
     let env_d_file = home
         .join(".config")
         .join("environment.d")
-        .join("pytool.conf");
+        .join("runbox.conf");
     let env_d_content = render_environment_d_content(commands_dir, Some(wrap));
     let action = if env_d_file.is_file() {
         let existing = fs::read_to_string(&env_d_file).unwrap_or_default();

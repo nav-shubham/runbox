@@ -428,11 +428,13 @@ pub fn get_effective_root(cfg: Option<&Config>, os: OsKind) -> PathBuf {
         }
     }
 
-    if let Ok(env_home) = env::var("PYTOOL_HOME") {
-        let trimmed = env_home.trim();
-        if !trimmed.is_empty() {
-            let p = PathBuf::from(trimmed);
-            return p.canonicalize().unwrap_or(p);
+    for var in ["RUNBOX_HOME", "PYTOOL_HOME"] {
+        if let Ok(env_home) = env::var(var) {
+            let trimmed = env_home.trim();
+            if !trimmed.is_empty() {
+                let p = PathBuf::from(trimmed);
+                return p.canonicalize().unwrap_or(p);
+            }
         }
     }
 

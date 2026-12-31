@@ -120,6 +120,7 @@ pub const WINDOWS_BUILTIN_COMMANDS: &[&str] = &[
     "wait",
     "wjb",
     "write",
+    "runbox",
     "pytool",
     "python",
     "pythonw",
@@ -312,9 +313,9 @@ pub fn check_collision(name: &str, ignore_dir: Option<&Path>, os: OsKind) -> Opt
         return Some("Command name cannot be empty.".to_string());
     }
 
-    if lower == "pytool" {
+    if lower == "runbox" || lower == "pytool" {
         return Some(format!(
-            "'{name}' collides with the reserved 'pytool' command itself."
+            "'{name}' collides with the reserved '{lower}' command itself."
         ));
     }
 

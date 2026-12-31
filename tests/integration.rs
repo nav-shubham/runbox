@@ -7,26 +7,26 @@ use clap_complete::{generate, Shell};
 use sha2::{Digest, Sha256};
 use tempfile::TempDir;
 
-use pytool::cli::Cli;
-use pytool::collisions::{check_collision, find_path_collisions};
-use pytool::config::{
+use runbox::cli::Cli;
+use runbox::collisions::{check_collision, find_path_collisions};
+use runbox::config::{
     get_effective_root, load_config, resolve_project_path, resolve_target_path, save_config,
     to_portable_project_path, Config, CwdMode, ProjectEntry, ProjectType, SCHEMA_VERSION,
 };
-use pytool::desktop::sync_desktop_entries;
-use pytool::discovery::discover_projects;
-use pytool::environment::find_project_python;
-use pytool::launcher::run_project_with_context;
-use pytool::paths::{
+use runbox::desktop::sync_desktop_entries;
+use runbox::discovery::discover_projects;
+use runbox::environment::find_project_python;
+use runbox::launcher::run_project_with_context;
+use runbox::paths::{
     environment_d_has_path, is_dir_in_path_list, rc_file_has_path, remove_managed_block,
     render_path_block, setup_linux_path, upsert_managed_block, PATH_BLOCK_END, PATH_BLOCK_START,
 };
-use pytool::platforms::{check_script_crlf, find_case_mismatch, inspect_ntfs_mount, OsKind};
-use pytool::registry::{
+use runbox::platforms::{check_script_crlf, find_case_mismatch, inspect_ntfs_mount, OsKind};
+use runbox::registry::{
     add_project, detect_entry_point, remove_project, sanitize_command_name, sync_shims, write_shim,
     AddProjectOptions, WriteShimOptions,
 };
-use pytool::update::{parse_checksums_file, replace_binary, verify_sha256_bytes};
+use runbox::update::{parse_checksums_file, replace_binary, verify_sha256_bytes};
 
 #[test]
 fn test_load_empty_and_save_atomic() {
@@ -105,7 +105,7 @@ entry = "src\\my_pkg\\main.py"
 #[test]
 fn test_cross_os_paths_and_overrides() {
     let tmp = TempDir::new().unwrap();
-    let launcher_dir = tmp.path().join("pytool");
+    let launcher_dir = tmp.path().join("runbox");
     let proj_dir = tmp.path().join("my_project");
     fs::create_dir_all(&launcher_dir).unwrap();
     fs::create_dir_all(&proj_dir).unwrap();
@@ -182,7 +182,7 @@ fn test_cross_os_paths_and_overrides() {
 fn test_add_and_remove_python_and_exec() {
     let tmp = TempDir::new().unwrap();
     let root = tmp.path().join("root");
-    let cfg_path = root.join("pytool").join("config.toml");
+    let cfg_path = root.join("runbox").join("config.toml");
     let cmd_dir = tmp.path().join("commands");
     let app_dir = tmp.path().join("applications");
     let proj_dir = root.join("hello app");
@@ -505,7 +505,7 @@ fn test_path_detection_managed_blocks_and_repeat_installs() {
 
     let block_v1 = format!("{PATH_BLOCK_START}\nexport PATH=\"/old:$PATH\"\n{PATH_BLOCK_END}\n");
     let block_v2 = render_path_block(
-        &fake_home.join(".local/share/pytool/commands"),
+        &fake_home.join(".local/share/runbox/commands"),
         "bash",
         None,
     );
@@ -531,7 +531,7 @@ fn test_path_detection_managed_blocks_and_repeat_installs() {
     assert!(!remove_managed_block(&rc_file).unwrap());
 
     // Repeat setup_linux_path must be idempotent
-    let cmd_dir = fake_home.join(".local/share/pytool/commands");
+    let cmd_dir = fake_home.join(".local/share/runbox/commands");
     fs::create_dir_all(&cmd_dir).unwrap();
     setup_linux_path(&cmd_dir, &fake_home, Some("zsh"), None).unwrap();
     let second = setup_linux_path(&cmd_dir, &fake_home, Some("zsh"), None).unwrap();
@@ -546,7 +546,7 @@ fn test_path_detection_managed_blocks_and_repeat_installs() {
     assert!(rc_file_has_path(&fake_home.join(".profile"), &cmd_dir));
     assert!(rc_file_has_path(&fake_home.join(".zshrc"), &cmd_dir));
     assert!(environment_d_has_path(
-        Some(&fake_home.join(".config/environment.d/pytool.conf")),
+        Some(&fake_home.join(".config/environment.d/runbox.conf")),
         &cmd_dir
     ));
 
@@ -632,7 +632,7 @@ if "--fail" in sys.argv[1:]:
 "#;
     fs::write(proj_dir.join("main.py"), script).unwrap();
 
-    let cfg_path = root.join("pytool").join("config.toml");
+    let cfg_path = root.join("runbox").join("config.toml");
     let mut cfg = Config::empty();
     let mut entry = ProjectEntry {
         project_type: ProjectType::Python,
@@ -656,7 +656,7 @@ if "--fail" in sys.argv[1:]:
     save_config(&cfg, Some(&cfg_path)).unwrap();
 
     // Test spaces and quotes via the built pytool binary directly
-    let exe = env!("CARGO_BIN_EXE_pytool");
+    let exe = env!("CARGO_BIN_EXE_runbox");
     let test_args = [
         "arg1",
         "arg with spaces",
@@ -676,7 +676,7 @@ if "--fail" in sys.argv[1:]:
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert!(
         out.status.success(),
-        "pytool run failed:\nstdout: {stdout}\nstderr: {stderr}"
+        "runbox run failed:\nstdout: {stdout}\nstderr: {stderr}"
     );
     assert!(stdout.contains("E2E_OK"), "stdout: {stdout}");
     assert!(
@@ -740,12 +740,12 @@ if "--fail" in sys.argv[1:]:
     .unwrap();
     assert_eq!(win_shim.file_name().unwrap(), "mywin.cmd");
     let win_text = fs::read_to_string(&win_shim).unwrap();
-    assert!(win_text.contains("pytool run mywin -- %*"));
+    assert!(win_text.contains("runbox run mywin -- %*"));
 }
 
 #[test]
 fn test_update_checksum_and_binary_replace() {
-    let data = b"hello rust pytool binary";
+    let data = b"hello rust runbox binary";
     let mut hasher = Sha256::new();
     hasher.update(data);
     let expected = hex::encode(hasher.finalize());
@@ -753,19 +753,19 @@ fn test_update_checksum_and_binary_replace() {
     assert!(!verify_sha256_bytes(b"tampered", &expected));
 
     let sums = format!(
-        "{expected}  pytool-x86_64-unknown-linux-musl\n{expected} *pytool-x86_64-pc-windows-msvc.exe\n"
+        "{expected}  runbox-x86_64-unknown-linux-musl\n{expected} *runbox-x86_64-pc-windows-msvc.exe\n"
     );
     assert_eq!(
-        parse_checksums_file(&sums, "pytool-x86_64-unknown-linux-musl").as_deref(),
+        parse_checksums_file(&sums, "runbox-x86_64-unknown-linux-musl").as_deref(),
         Some(expected.as_str())
     );
     assert_eq!(
-        parse_checksums_file(&sums, "pytool-x86_64-pc-windows-msvc.exe").as_deref(),
+        parse_checksums_file(&sums, "runbox-x86_64-pc-windows-msvc.exe").as_deref(),
         Some(expected.as_str())
     );
 
     let tmp = TempDir::new().unwrap();
-    let fake_exe = tmp.path().join("pytool_fake");
+    let fake_exe = tmp.path().join("runbox_fake");
     fs::write(&fake_exe, b"old_version").unwrap();
     replace_binary(&fake_exe, b"new_version").unwrap();
     assert_eq!(fs::read(&fake_exe).unwrap(), b"new_version");
@@ -776,7 +776,7 @@ fn test_completions_generation() {
     for shell in [Shell::PowerShell, Shell::Bash, Shell::Zsh] {
         let mut cmd = Cli::command();
         let mut buf = Vec::new();
-        generate(shell, &mut cmd, "pytool", &mut buf);
+        generate(shell, &mut cmd, "runbox", &mut buf);
         assert!(!buf.is_empty(), "empty completion output for {shell:?}");
     }
 }
@@ -788,7 +788,7 @@ fn find_system_python_for_test() -> Option<PathBuf> {
         vec!["python3", "python"]
     };
     for name in candidates {
-        if let Some(p) = pytool::platforms::find_executable_on_path(name) {
+        if let Some(p) = runbox::platforms::find_executable_on_path(name) {
             if Command::new(&p)
                 .arg("--version")
                 .output()

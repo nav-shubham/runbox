@@ -9,6 +9,7 @@ use crate::platforms::OsKind;
 use crate::registry::detect_entry_point;
 
 pub const IGNORED_DIR_NAMES: &[&str] = &[
+    "runbox",
     "pytool",
     "pytool-rs",
     "commands",

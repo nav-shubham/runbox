@@ -9,7 +9,7 @@ use sha2::{Digest, Sha256};
 use crate::paths::{get_offline_bin_dir, get_projects_root};
 use crate::platforms::OsKind;
 
-pub const DEFAULT_REPO: &str = "nav-shubham/pytool-rs";
+pub const DEFAULT_REPO: &str = "nav-shubham/runbox";
 
 #[derive(Debug, Deserialize)]
 struct ReleaseInfo {
@@ -25,9 +25,9 @@ struct ReleaseAsset {
 
 pub fn current_target_asset() -> Result<&'static str, String> {
     if cfg!(all(target_os = "windows", target_arch = "x86_64")) {
-        Ok("pytool-x86_64-pc-windows-msvc.exe")
+        Ok("runbox-x86_64-pc-windows-msvc.exe")
     } else if cfg!(all(target_os = "linux", target_arch = "x86_64")) {
-        Ok("pytool-x86_64-unknown-linux-musl")
+        Ok("runbox-x86_64-unknown-linux-musl")
     } else {
         Err(
             "Self-update is currently supported only on x86_64 Windows and x86_64 Linux."
@@ -50,7 +50,7 @@ fn old_binary_path(exe: &Path) -> PathBuf {
     let fname = exe
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_else(|| "pytool".to_string());
+        .unwrap_or_else(|| "runbox".to_string());
     exe.with_file_name(format!("{fname}.old"))
 }
 
@@ -140,7 +140,7 @@ pub fn run_update(repo_override: Option<&str>, check_only: bool) -> Result<(), S
 
     let api_url = format!("https://api.github.com/repos/{repo}/releases/latest");
     let release: ReleaseInfo = ureq::get(&api_url)
-        .set("User-Agent", &format!("pytool/{current_ver}"))
+        .set("User-Agent", &format!("runbox/{current_ver}"))
         .set("Accept", "application/vnd.github+json")
         .call()
         .map_err(|e| format!("Failed to fetch latest release from {api_url}: {e}"))?
@@ -149,13 +149,13 @@ pub fn run_update(repo_override: Option<&str>, check_only: bool) -> Result<(), S
 
     let latest_ver = release.tag_name.trim_start_matches('v');
     if latest_ver == current_ver {
-        println!("pytool is already up to date (v{current_ver}).");
+        println!("runbox is already up to date (v{current_ver}).");
         return Ok(());
     }
 
     println!("New version available: v{latest_ver} (current: v{current_ver})");
     if check_only {
-        println!("Run 'pytool update' to install it.");
+        println!("Run 'runbox update' to install it.");
         return Ok(());
     }
 
@@ -206,9 +206,9 @@ pub fn run_update(repo_override: Option<&str>, check_only: bool) -> Result<(), S
     if root.is_dir() {
         let offline_dir = get_offline_bin_dir(&root);
         let offline_name = if OsKind::current() == OsKind::Windows {
-            "pytool.exe"
+            "runbox.exe"
         } else {
-            "pytool"
+            "runbox"
         };
         let offline_path = offline_dir.join(offline_name);
         if fs::create_dir_all(&offline_dir).is_ok() {
@@ -233,7 +233,7 @@ fn download_string(url: &str, ver: &str) -> Result<String, String> {
 
 fn download_bytes(url: &str, ver: &str) -> Result<Vec<u8>, String> {
     let resp = ureq::get(url)
-        .set("User-Agent", &format!("pytool/{ver}"))
+        .set("User-Agent", &format!("runbox/{ver}"))
         .call()
         .map_err(|e| format!("Failed to download {url}: {e}"))?;
     let mut reader = resp.into_reader();

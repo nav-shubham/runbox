@@ -39,7 +39,7 @@ pub fn detect_entry_point(project_dir: &Path) -> Option<String> {
 }
 
 pub fn render_windows_shim(name: &str) -> String {
-    format!("@echo off\r\npytool run {name} -- %*\r\n")
+    format!("@echo off\r\nrunbox run {name} -- %*\r\n")
 }
 
 pub fn render_linux_python_shim(
@@ -56,11 +56,11 @@ pub fn render_linux_python_shim(
 
     let mut lines = vec![
         "#!/usr/bin/env bash".to_string(),
-        "export PYTHONPYCACHEPREFIX=\"$HOME/.cache/pytool/pycache\"".to_string(),
+        "export PYTHONPYCACHEPREFIX=\"$HOME/.cache/runbox/pycache\"".to_string(),
         format!("VENV_PYTHON={q_venv}"),
         "if [ ! -x \"$VENV_PYTHON\" ]; then".to_string(),
         format!("    echo \"ERROR: Command '{q_name}': virtual environment Python not found: $VENV_PYTHON\" >&2"),
-        format!("    echo \"Run: pytool env {q_name}\" >&2"),
+        format!("    echo \"Run: runbox env {q_name}\" >&2"),
         "    exit 1".to_string(),
         "fi".to_string(),
     ];
@@ -81,7 +81,7 @@ pub fn render_linux_python_shim(
             lines.push(format!(
                 "    echo \"ERROR: Command '{q_name}': entry point not found: $ENTRY\" >&2"
             ));
-            lines.push("    echo \"Run: pytool doctor\" >&2".to_string());
+            lines.push("    echo \"Run: runbox doctor\" >&2".to_string());
             lines.push("    exit 1".to_string());
             lines.push("fi".to_string());
             if cwd_mode == CwdMode::Project {
@@ -110,7 +110,7 @@ pub fn render_linux_exec_shim(
         format!("TARGET={q_target}"),
         "if [ ! -f \"$TARGET\" ]; then".to_string(),
         format!("    echo \"ERROR: Command '{q_name}': executable target not found: $TARGET\" >&2"),
-        "    echo \"Run: pytool doctor\" >&2".to_string(),
+        "    echo \"Run: runbox doctor\" >&2".to_string(),
         "    exit 1".to_string(),
         "fi".to_string(),
     ];

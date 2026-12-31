@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use crate::config::ProjectEntry;
 use crate::platforms::{atomic_write_text, detect_terminal_emulator, get_applications_dir, OsKind};
 
-pub const DESKTOP_PREFIX: &str = "pytool-";
+pub const DESKTOP_PREFIX: &str = "runbox-";
 
 pub fn desktop_entry_path(name: &str, applications_dir: Option<&Path>) -> PathBuf {
     let owned;
@@ -44,13 +44,13 @@ fn escape_desktop_exec_arg(arg: &str) -> String {
 pub fn render_desktop_entry(name: &str, shim_path: &Path, project_path: &str) -> String {
     let q_shim = shell_quote(&shim_path.to_string_lossy());
     let bash_script = format!(
-        "{q_shim}; __pytool_rc=$?; printf \"\\nPress any key to continue...\"; read -n 1 -s -r || true; echo; exit $__pytool_rc"
+        "{q_shim}; __runbox_rc=$?; printf \"\\nPress any key to continue...\"; read -n 1 -s -r || true; echo; exit $__runbox_rc"
     );
     let exec_line = format!("bash -c {}", escape_desktop_exec_arg(&bash_script));
     let comment = if project_path.is_empty() {
-        format!("PyTool command: {name}")
+        format!("runbox command: {name}")
     } else {
-        format!("PyTool command: {name} ({project_path})")
+        format!("runbox command: {name} ({project_path})")
     };
 
     let mut lines = vec![
@@ -62,10 +62,10 @@ pub fn render_desktop_entry(name: &str, shim_path: &Path, project_path: &str) ->
         format!("Exec={exec_line}"),
         "Terminal=true".to_string(),
         "Categories=Utility;ConsoleOnly;".to_string(),
-        format!("X-PyTool-Command={name}"),
+        format!("X-Runbox-Command={name}"),
     ];
     if let Some(term) = detect_terminal_emulator() {
-        lines.push(format!("X-PyTool-Terminal-Hint={term}"));
+        lines.push(format!("X-Runbox-Terminal-Hint={term}"));
     }
     lines.push(String::new());
     lines.join("\n")

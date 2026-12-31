@@ -26,7 +26,7 @@ use crate::uv_wrapper::write_uv_wrapper;
 
 #[derive(Parser, Debug)]
 #[command(
-    name = "pytool",
+    name = "runbox",
     version,
     about = "Cross-platform personal project and executable launcher (Windows + Linux)"
 )]
@@ -149,7 +149,7 @@ pub enum Commands {
         #[arg(long)]
         repo: Option<String>,
     },
-    /// Show pytool and uv versions
+    /// Show runbox and uv versions
     Version,
     /// Internal: run a registered command
     Run {
@@ -271,7 +271,7 @@ pub fn dispatch(cli: Cli) -> i32 {
         Commands::Completions { shell } => {
             let mut cmd = Cli::command();
             let target: Shell = shell.into();
-            generate(target, &mut cmd, "pytool", &mut io::stdout());
+            generate(target, &mut cmd, "runbox", &mut io::stdout());
             0
         }
         Commands::Update { check, repo } => match run_update(repo.as_deref(), check) {
@@ -304,7 +304,7 @@ fn cmd_list(show_all: bool) -> i32 {
 
     if cfg.projects.is_empty() {
         println!("No projects registered.");
-        println!("\nUse 'pytool add <name> <path>' or 'pytool discover' to register projects.");
+        println!("\nUse 'runbox add <name> <path>' or 'runbox discover' to register projects.");
         return 0;
     }
 
@@ -1156,7 +1156,7 @@ fn cmd_open(name: &str) -> i32 {
 
 fn cmd_version() -> i32 {
     println!(
-        "pytool version {} ({})",
+        "runbox version {} ({})",
         env!("CARGO_PKG_VERSION"),
         OsKind::current().as_str()
     );

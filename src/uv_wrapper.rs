@@ -49,7 +49,7 @@ pub fn render_uv_wrapper(
 
     format!(
         r#"#!/usr/bin/env bash
-# Managed by pytool. Routes `uv` virtualenvs for projects under the shared
+# Managed by runbox. Routes `uv` virtualenvs for projects under the shared
 # NTFS PythonTools root into ~/.local/share/pytool/venvs/<project> (or
 # ~/.local/share/pytool/venv for pytool itself), keeping Windows .venv safe.
 set -euo pipefail
@@ -88,7 +88,7 @@ find_real_uv() {{
 
 REAL_UV="$(find_real_uv || true)"
 if [ -z "$REAL_UV" ]; then
-    echo "ERROR: pytool uv wrapper could not locate the real 'uv' binary on PATH." >&2
+    echo "ERROR: runbox uv wrapper could not locate the real 'uv' binary on PATH." >&2
     exit 127
 fi
 
@@ -167,7 +167,7 @@ while [ "$i" -lt "$n" ]; do
 done
 
 target_dir="${{proj_dir:-$work_dir}}"
-root_raw="${{PYTOOL_HOME:-{baked_root_q}}}"
+root_raw="${{RUNBOX_HOME:-{baked_root_q}}}"
 root_dir="$(realpath -m "$root_raw" 2>/dev/null || printf '%s' "${{root_raw%/}}")"
 root_dir="${{root_dir%/}}"
 

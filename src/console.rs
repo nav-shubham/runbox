@@ -14,7 +14,7 @@ mod win {
     }
 
     /// Install a handler so Ctrl+C is delivered to the child process rather than
-    /// terminating the pytool wrapper before the child cleans up (or before Win+R pause).
+    /// terminating the runbox wrapper before the child cleans up (or before Win+R pause).
     pub fn install_parent_ctrl_c_handler() {
         unsafe {
             SetConsoleCtrlHandler(Some(ignore_ctrl_c), 1);

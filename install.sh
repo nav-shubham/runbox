@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
-# One-command install & post-format restore script for pytool (Rust) on Linux.
+# One-command install & post-format restore script for runbox on Linux.
 # Downloads the latest release from GitHub (verified via SHA256SUMS.txt), or
-# restores from the offline copy at <tools-root>/bin/pytool when --offline or
-# offline network is detected. Never touches Windows .venv/ directories.
+# restores from the offline copy at <tools-root>/bin/runbox when --offline or
+# offline network is detected. Never touches Windows .venv/ directories or the
+# existing Python pytool installation.
 
 set -euo pipefail
 
-REPO="${PYTOOL_REPO:-nav-shubham/pytool-rs}"
-ASSET_NAME="pytool-x86_64-unknown-linux-musl"
-DEFAULT_MOUNT="${PYTOOL_WIN_DRIVE_MOUNT:-/mnt/d}"
-ROOT_DIR="${PYTOOL_HOME:-${DEFAULT_MOUNT%/}/PythonTools}"
+REPO="${RUNBOX_REPO:-${PYTOOL_REPO:-nav-shubham/runbox}}"
+ASSET_NAME="runbox-x86_64-unknown-linux-musl"
+DEFAULT_MOUNT="${RUNBOX_WIN_DRIVE_MOUNT:-${PYTOOL_WIN_DRIVE_MOUNT:-/mnt/d}}"
+ROOT_DIR="${RUNBOX_HOME:-${PYTOOL_HOME:-${DEFAULT_MOUNT%/}/PythonTools}}"
 OFFLINE_ONLY=0
 SKIP_SYNC=0
 
@@ -24,9 +25,9 @@ for arg in "$@"; do
 Usage: install.sh [--root=/path/to/PythonTools] [--repo=owner/repo] [--offline] [--skip-sync]
 
 Environment variables:
-  PYTOOL_HOME             Override shared tools root (default: /mnt/d/PythonTools)
-  PYTOOL_WIN_DRIVE_MOUNT  Windows drive mount point on Linux (default: /mnt/d)
-  PYTOOL_REPO             GitHub repo for releases (default: nav-shubham/pytool-rs)
+  RUNBOX_HOME             Override shared tools root (default: /mnt/d/PythonTools)
+  RUNBOX_WIN_DRIVE_MOUNT  Windows drive mount point on Linux (default: /mnt/d)
+  RUNBOX_REPO             GitHub repo for releases (default: nav-shubham/runbox)
 EOF
             exit 0
             ;;
@@ -38,17 +39,17 @@ EOF
 done
 
 ROOT_DIR="${ROOT_DIR%/}"
-STATE_DIR="$HOME/.local/share/pytool"
+STATE_DIR="$HOME/.local/share/runbox"
 LOCAL_BIN="$HOME/.local/bin"
-OFFLINE_BIN="$ROOT_DIR/bin/pytool"
-INSTALL_BIN="$LOCAL_BIN/pytool"
+OFFLINE_BIN="$ROOT_DIR/bin/runbox"
+INSTALL_BIN="$LOCAL_BIN/runbox"
 STATE_FILE="$STATE_DIR/state.local.toml"
 SHELL_NAME="$(basename "${SHELL:-bash}")"
 
 mkdir -p "$STATE_DIR" "$LOCAL_BIN"
 
 echo "========================================"
-echo "  pytool (Rust) Linux Installer         "
+echo "  runbox Linux Installer                "
 echo "========================================"
 echo "Tools root:     $ROOT_DIR"
 echo "Install target: $INSTALL_BIN"
@@ -63,7 +64,7 @@ install_from_offline() {
     cp -f "$OFFLINE_BIN" "$INSTALL_BIN.tmp"
     chmod 0755 "$INSTALL_BIN.tmp"
     mv -f "$INSTALL_BIN.tmp" "$INSTALL_BIN"
-    echo "Restored pytool from offline backup: $OFFLINE_BIN"
+    echo "Restored runbox from offline backup: $OFFLINE_BIN"
 }
 
 download_and_verify() {
@@ -123,7 +124,7 @@ else
             echo "Online download failed; falling back to offline backup..." >&2
             install_from_offline
         else
-            echo "ERROR: Failed to install pytool from GitHub and no offline backup exists." >&2
+            echo "ERROR: Failed to install runbox from GitHub and no offline backup exists." >&2
             exit 1
         fi
     fi
@@ -153,24 +154,23 @@ mount_point = "${MOUNT_DETECTED}"
 root = "${ROOT_DIR}"
 shim_dir = "${STATE_DIR}/commands"
 wrapper_dir = "${STATE_DIR}/bin"
-venvs_dir = "${STATE_DIR}/venvs"
-pycache_dir = "${HOME}/.cache/pytool/pycache"
+pycache_dir = "${HOME}/.cache/runbox/pycache"
 shell = "${SHELL_NAME}"
 EOF
 mv -f "$STATE_FILE.tmp" "$STATE_FILE"
 
 if [ -d "$ROOT_DIR" ]; then
-    PYTOOL_HOME="$ROOT_DIR" "$INSTALL_BIN" init --no-discover
+    RUNBOX_HOME="$ROOT_DIR" "$INSTALL_BIN" init --no-discover
     if [ "$SKIP_SYNC" -eq 0 ] && command -v uv >/dev/null 2>&1; then
         echo ""
         echo "Syncing shims and missing Linux virtual environments..."
-        PYTOOL_HOME="$ROOT_DIR" "$INSTALL_BIN" sync --frozen || true
+        RUNBOX_HOME="$ROOT_DIR" "$INSTALL_BIN" sync --frozen || true
     fi
     echo ""
-    PYTOOL_HOME="$ROOT_DIR" "$INSTALL_BIN" doctor || true
+    RUNBOX_HOME="$ROOT_DIR" "$INSTALL_BIN" doctor || true
 else
     echo "NOTE: Tools root '$ROOT_DIR' is not mounted yet."
-    echo "Mount your shared drive and run: pytool init && pytool sync"
+    echo "Mount your shared drive and run: runbox init && runbox sync"
 fi
 
 echo ""

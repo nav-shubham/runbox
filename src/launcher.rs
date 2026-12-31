@@ -42,7 +42,7 @@ fn run_project_inner(
 
     let Some(proj_info) = cfg.projects.get(name) else {
         eprintln!("ERROR: Command '{name}' is not registered.\n");
-        eprintln!("Run:\n\n    pytool list\n\nto see registered commands.");
+        eprintln!("Run:\n\n    runbox list\n\nto see registered commands.");
         return 1;
     };
 
@@ -79,7 +79,7 @@ fn run_python_project(
             "Project directory does not exist:\n\n{}\n",
             project_dir.display()
         );
-        eprintln!("Run:\n\n    pytool doctor\n\nto diagnose the problem.");
+        eprintln!("Run:\n\n    runbox doctor\n\nto diagnose the problem.");
         return 1;
     }
 
@@ -93,7 +93,7 @@ fn run_python_project(
             if !p.is_file() {
                 eprintln!("ERROR: Entry point '{entry}' not found for project '{name}'.\n");
                 eprintln!("Expected:\n\n{}\n", p.display());
-                eprintln!("Run:\n\n    pytool doctor\n\nto diagnose the problem.");
+                eprintln!("Run:\n\n    runbox doctor\n\nto diagnose the problem.");
                 return 1;
             }
             Some(p)
@@ -104,7 +104,7 @@ fn run_python_project(
         let expected = get_expected_project_python(project_dir, Some(proj_info), os);
         eprintln!("ERROR: Python environment not found for project '{name}'.\n");
         eprintln!("Expected:\n\n{}\n", expected.display());
-        eprintln!("Run:\n\n    pytool doctor\n\nor run:\n\n    pytool env {name}\n\nto create the environment.");
+        eprintln!("Run:\n\n    runbox doctor\n\nor run:\n\n    runbox env {name}\n\nto create the environment.");
         return 1;
     };
 
@@ -145,7 +145,7 @@ fn run_exec_project(
             os.as_str()
         );
         eprintln!(
-            "Set target_{} in config.toml or update it with 'pytool add'.",
+            "Set target_{} in config.toml or update it with 'runbox add'.",
             os.as_str()
         );
         return 1;
@@ -155,7 +155,7 @@ fn run_exec_project(
     if !target_path.is_file() {
         eprintln!("ERROR: Executable target not found for command '{name}'.\n");
         eprintln!("Expected:\n\n{}\n", target_path.display());
-        eprintln!("Run:\n\n    pytool doctor\n\nto diagnose the problem.");
+        eprintln!("Run:\n\n    runbox doctor\n\nto diagnose the problem.");
         return 1;
     }
 

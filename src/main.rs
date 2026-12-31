@@ -1,6 +1,6 @@
 use clap::Parser;
-use pytool::cli::{dispatch, Cli};
-use pytool::update::cleanup_old_binary;
+use runbox::cli::{dispatch, Cli};
+use runbox::update::cleanup_old_binary;
 
 fn main() {
     cleanup_old_binary();

@@ -18,12 +18,12 @@ jobs:
         include:
           - os: windows-latest
             target: x86_64-pc-windows-msvc
-            bin_name: pytool.exe
-            asset_name: pytool-x86_64-pc-windows-msvc.exe
+            bin_name: runbox.exe
+            asset_name: runbox-x86_64-pc-windows-msvc.exe
           - os: ubuntu-latest
             target: x86_64-unknown-linux-musl
-            bin_name: pytool
-            asset_name: pytool-x86_64-unknown-linux-musl
+            bin_name: runbox
+            asset_name: runbox-x86_64-unknown-linux-musl
 
     steps:
       - uses: actions/checkout@v4
@@ -66,7 +66,7 @@ jobs:
       - name: Generate SHA256SUMS.txt
         run: |
           cd dist
-          sha256sum pytool-x86_64-pc-windows-msvc.exe pytool-x86_64-unknown-linux-musl > SHA256SUMS.txt
+          sha256sum runbox-x86_64-pc-windows-msvc.exe runbox-x86_64-unknown-linux-musl > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Create GitHub Release
@@ -74,6 +74,6 @@ jobs:
         with:
           generate_release_notes: true
           files: |
-            dist/pytool-x86_64-pc-windows-msvc.exe
-            dist/pytool-x86_64-unknown-linux-musl
+            dist/runbox-x86_64-pc-windows-msvc.exe
+            dist/runbox-x86_64-unknown-linux-musl
             dist/SHA256SUMS.txt

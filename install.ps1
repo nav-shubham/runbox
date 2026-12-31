@@ -1,35 +1,35 @@
 <#
 .SYNOPSIS
-    One-command install & post-format restore script for pytool (Rust) on Windows.
+    One-command install & post-format restore script for runbox on Windows.
 .DESCRIPTION
     Downloads the latest release binary from GitHub, verifies SHA256SUMS.txt,
-    installs to %LOCALAPPDATA%\pytool\bin\pytool.exe, keeps an offline backup at
-    <ToolsRoot>\bin\pytool.exe, ensures uv is installed, and runs pytool init,
-    pytool sync, and pytool doctor.
+    installs to %LOCALAPPDATA%\runbox\bin\runbox.exe, keeps an offline backup at
+    <ToolsRoot>\bin\runbox.exe, ensures uv is installed, and runs runbox init,
+    runbox sync, and runbox doctor.
 #>
 
 [CmdletBinding()]
 param(
-    [string]$Root = $(if ($env:PYTOOL_HOME) { $env:PYTOOL_HOME } else { "D:\PythonTools" }),
-    [string]$Repo = $(if ($env:PYTOOL_REPO) { $env:PYTOOL_REPO } else { "nav-shubham/pytool-rs" }),
+    [string]$Root = $(if ($env:RUNBOX_HOME) { $env:RUNBOX_HOME } elseif ($env:PYTOOL_HOME) { $env:PYTOOL_HOME } else { "D:\PythonTools" }),
+    [string]$Repo = $(if ($env:RUNBOX_REPO) { $env:RUNBOX_REPO } else { "nav-shubham/runbox" }),
     [switch]$Offline,
     [switch]$SkipSync
 )
 
 $ErrorActionPreference = 'Stop'
 
-$AssetName = "pytool-x86_64-pc-windows-msvc.exe"
-$LocalDataDir = Join-Path $env:LOCALAPPDATA "pytool"
+$AssetName = "runbox-x86_64-pc-windows-msvc.exe"
+$LocalDataDir = Join-Path $env:LOCALAPPDATA "runbox"
 $InstallDir = Join-Path $LocalDataDir "bin"
-$InstallBin = Join-Path $InstallDir "pytool.exe"
+$InstallBin = Join-Path $InstallDir "runbox.exe"
 $OfflineDir = Join-Path $Root "bin"
-$OfflineBin = Join-Path $OfflineDir "pytool.exe"
+$OfflineBin = Join-Path $OfflineDir "runbox.exe"
 $StateFile = Join-Path $LocalDataDir "state.local.toml"
 
 New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
 
 Write-Host "========================================" -ForegroundColor Cyan
-Write-Host "  pytool (Rust) Windows Installer       " -ForegroundColor Cyan
+Write-Host "  runbox Windows Installer              " -ForegroundColor Cyan
 Write-Host "========================================" -ForegroundColor Cyan
 Write-Host "Tools root:     $Root"
 Write-Host "Install target: $InstallBin"
@@ -48,14 +48,14 @@ function Install-FromOffline {
         Move-Item -Force $InstallBin $Old
     }
     Move-Item -Force $Tmp $InstallBin
-    Write-Host "Restored pytool from offline backup: $OfflineBin" -ForegroundColor Green
+    Write-Host "Restored runbox from offline backup: $OfflineBin" -ForegroundColor Green
 }
 
 function Install-FromGitHub {
-    $TmpDir = Join-Path $env:TEMP ("pytool-install-" + [Guid]::NewGuid().ToString("N"))
+    $TmpDir = Join-Path $env:TEMP ("runbox-install-" + [Guid]::NewGuid().ToString("N"))
     New-Item -ItemType Directory -Force -Path $TmpDir | Out-Null
     try {
-        $Headers = @{ "User-Agent" = "pytool-installer"; "Accept" = "application/vnd.github+json" }
+        $Headers = @{ "User-Agent" = "runbox-installer"; "Accept" = "application/vnd.github+json" }
         $Release = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/latest" -Headers $Headers
         $Tag = $Release.tag_name
         $BinUrl = "https://github.com/$Repo/releases/download/$Tag/$AssetName"
@@ -121,7 +121,7 @@ if ($Offline) {
     }
 }
 
-# Add %LOCALAPPDATA%\pytool\bin to User PATH (never uses setx to avoid 1024-char truncation)
+# Add %LOCALAPPDATA%\runbox\bin to User PATH (never uses setx to avoid 1024-char truncation)
 $UserPath = [Environment]::GetEnvironmentVariable('Path', 'User')
 if (-not $UserPath) { $UserPath = "" }
 $Parts = @($UserPath -split ';' | Where-Object { $_ -and $_.Trim() -ne "" })
@@ -151,7 +151,7 @@ root = "$EscRoot"
 "@ | Set-Content -Path $StateFile -Encoding UTF8
 
 if (Test-Path $Root) {
-    $env:PYTOOL_HOME = $Root
+    $env:RUNBOX_HOME = $Root
     & $InstallBin init --no-discover
     if (-not $SkipSync -and (Get-Command uv -ErrorAction SilentlyContinue)) {
         Write-Host ""
@@ -162,8 +162,8 @@ if (Test-Path $Root) {
     & $InstallBin doctor
 } else {
     Write-Host "NOTE: Tools root '$Root' does not exist yet." -ForegroundColor Yellow
-    Write-Host "Mount/connect your shared drive and run: pytool init && pytool sync"
+    Write-Host "Mount/connect your shared drive and run: runbox init && runbox sync"
 }
 
 Write-Host ""
-Write-Host "Install complete! Open a new terminal to use 'pytool' and your registered commands." -ForegroundColor Green
+Write-Host "Install complete! Open a new terminal to use 'runbox' and your registered commands." -ForegroundColor Green

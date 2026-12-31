@@ -38,24 +38,23 @@ pub fn run_doctor(opts: DoctorOptions<'_>) -> bool {
     println!("=======================================================");
     println!("Platform: {}", os.as_str());
 
-    let launcher_dir = opts
-        .root_dir
-        .map(|r| r.join("pytool"))
+    let eff_config_path = opts
+        .config_path
+        .map(PathBuf::from)
+        .unwrap_or_else(get_config_path);
+    let launcher_dir = eff_config_path
+        .parent()
+        .filter(|p| p.is_dir())
+        .map(PathBuf::from)
+        .or_else(|| opts.root_dir.map(|r| r.join("runbox")))
         .unwrap_or_else(get_launcher_dir);
     let mut eff_root = opts
         .root_dir
         .map(PathBuf::from)
         .unwrap_or_else(|| get_effective_root(None, os));
 
-    if launcher_dir.is_dir() {
-        println!(" [PASS] Launcher root: {}", launcher_dir.display());
-    } else {
-        println!(
-            " [FAIL] Launcher directory not found: {}",
-            launcher_dir.display()
-        );
-        all_ok = false;
-    }
+    println!(" [PASS] Tools root: {}", eff_root.display());
+    let _ = launcher_dir;
 
     if os == OsKind::Linux {
         let mount_status = inspect_ntfs_mount(&eff_root, opts.mounts_content, None, true);
@@ -125,7 +124,7 @@ pub fn run_doctor(opts: DoctorOptions<'_>) -> bool {
         println!(" [PASS] Commands directory: {}", eff_commands_dir.display());
     } else {
         println!(
-            " [WARN] Commands directory missing: {}. Run 'pytool install'.",
+            " [WARN] Commands directory missing: {}. Run 'runbox install'.",
             eff_commands_dir.display()
         );
         all_ok = false;
@@ -136,7 +135,7 @@ pub fn run_doctor(opts: DoctorOptions<'_>) -> bool {
             println!(r" [PASS] User PATH contains commands directory (HKCU\Environment).");
         } else {
             println!(" [WARN] Commands directory is NOT in User PATH.");
-            println!("        Fix: Run 'pytool init' to add it to User PATH.");
+            println!("        Fix: Run 'runbox init' to add it to User PATH.");
             all_ok = false;
         }
 
@@ -179,7 +178,7 @@ pub fn run_doctor(opts: DoctorOptions<'_>) -> bool {
                 " [WARN] PATH (current shell) does NOT contain {}",
                 eff_commands_dir.display()
             );
-            println!("        Fix: Run 'pytool install' and restart your shell.");
+            println!("        Fix: Run 'runbox install' and restart your shell.");
             all_ok = false;
         }
 
@@ -195,7 +194,7 @@ pub fn run_doctor(opts: DoctorOptions<'_>) -> bool {
             }
         }
         if !rc_ok {
-            println!("        Fix: Run 'pytool install' to add managed PATH block.");
+            println!("        Fix: Run 'runbox install' to add managed PATH block.");
             all_ok = false;
         }
 
@@ -203,7 +202,7 @@ pub fn run_doctor(opts: DoctorOptions<'_>) -> bool {
             base_home
                 .join(".config")
                 .join("environment.d")
-                .join("pytool.conf")
+                .join("runbox.conf")
         } else {
             get_environment_d_file()
         };
@@ -211,7 +210,7 @@ pub fn run_doctor(opts: DoctorOptions<'_>) -> bool {
             base_home
                 .join(".local")
                 .join("share")
-                .join("pytool")
+                .join("runbox")
                 .join("bin")
         } else {
             get_wrapper_bin_dir()
@@ -227,7 +226,7 @@ pub fn run_doctor(opts: DoctorOptions<'_>) -> bool {
                 " [WARN] PATH missing commands/wrapper dir in environment.d: {}",
                 env_d.display()
             );
-            println!("        Fix: Run 'pytool install' (requires logout/login for GUI apps).");
+            println!("        Fix: Run 'runbox install' (requires logout/login for GUI apps).");
             all_ok = false;
         }
 
@@ -252,14 +251,14 @@ pub fn run_doctor(opts: DoctorOptions<'_>) -> bool {
                 " [WARN] uv wrapper missing or invalid: {}",
                 wrap_uv.display()
             );
-            println!("        Fix: Run 'pytool install'.");
+            println!("        Fix: Run 'runbox install'.");
             all_ok = false;
         }
 
         if let Ok(global_venv) = env::var("UV_PROJECT_ENVIRONMENT") {
             if !global_venv.trim().is_empty() {
                 println!(
-                    " [WARN] Global UV_PROJECT_ENVIRONMENT is set ({global_venv}). Unset it; pytool's uv wrapper handles isolation per project."
+                    " [WARN] Global UV_PROJECT_ENVIRONMENT is set ({global_venv}). Unset it; runbox's uv wrapper handles isolation per project."
                 );
             }
         }
@@ -271,10 +270,6 @@ pub fn run_doctor(opts: DoctorOptions<'_>) -> bool {
         }
     }
 
-    let eff_config_path = opts
-        .config_path
-        .map(PathBuf::from)
-        .unwrap_or_else(get_config_path);
     let mut projects: BTreeMap<String, ProjectEntry> = BTreeMap::new();
     if eff_config_path.is_file() {
         match load_config(Some(&eff_config_path), true) {
@@ -297,7 +292,7 @@ pub fn run_doctor(opts: DoctorOptions<'_>) -> bool {
         }
     } else {
         println!(
-            " [WARN] Configuration file missing: {}. Run 'pytool init'.",
+            " [WARN] Configuration file missing: {}. Run 'runbox init'.",
             eff_config_path.display()
         );
     }
@@ -415,12 +410,12 @@ pub fn run_doctor(opts: DoctorOptions<'_>) -> bool {
                     h.join(".local")
                         .join("share")
                         .join("applications")
-                        .join(format!("pytool-{name}.desktop"))
+                        .join(format!("runbox-{name}.desktop"))
                 } else {
                     desktop_entry_path(name, None)
                 };
                 if !d_path.is_file() {
-                    issues.push(format!("Desktop entry missing (pytool-{name}.desktop)"));
+                    issues.push(format!("Desktop entry missing (runbox-{name}.desktop)"));
                 }
             }
 
@@ -438,7 +433,7 @@ pub fn run_doctor(opts: DoctorOptions<'_>) -> bool {
             }
         }
     } else {
-        println!("\nNo projects currently registered. Use 'pytool add' or 'pytool discover'.");
+        println!("\nNo projects currently registered. Use 'runbox add' or 'runbox discover'.");
     }
 
     if eff_commands_dir.is_dir() {

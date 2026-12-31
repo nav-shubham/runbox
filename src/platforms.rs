@@ -66,15 +66,17 @@ pub fn home_dir() -> PathBuf {
 }
 
 pub fn default_linux_mount() -> String {
-    if let Ok(val) = env::var("PYTOOL_WIN_DRIVE_MOUNT") {
-        let trimmed = val.trim();
-        if !trimmed.is_empty() {
-            let stripped = trimmed.trim_end_matches('/');
-            return if stripped.is_empty() {
-                "/".to_string()
-            } else {
-                stripped.to_string()
-            };
+    for var in ["RUNBOX_WIN_DRIVE_MOUNT", "PYTOOL_WIN_DRIVE_MOUNT"] {
+        if let Ok(val) = env::var(var) {
+            let trimmed = val.trim();
+            if !trimmed.is_empty() {
+                let stripped = trimmed.trim_end_matches('/');
+                return if stripped.is_empty() {
+                    "/".to_string()
+                } else {
+                    stripped.to_string()
+                };
+            }
         }
     }
     DEFAULT_LINUX_MOUNT.to_string()
@@ -100,11 +102,11 @@ pub fn get_data_dir(os: OsKind) -> PathBuf {
     if os == OsKind::Windows {
         if let Ok(lad) = env::var("LOCALAPPDATA") {
             if !lad.trim().is_empty() {
-                return PathBuf::from(lad).join("pytool");
+                return PathBuf::from(lad).join("runbox");
             }
         }
     }
-    home_dir().join(".local").join("share").join("pytool")
+    home_dir().join(".local").join("share").join("runbox")
 }
 
 pub fn get_state_path(os: OsKind) -> PathBuf {
@@ -112,7 +114,7 @@ pub fn get_state_path(os: OsKind) -> PathBuf {
 }
 
 pub fn get_cache_dir() -> PathBuf {
-    home_dir().join(".cache").join("pytool")
+    home_dir().join(".cache").join("runbox")
 }
 
 pub fn get_pycache_dir() -> PathBuf {
@@ -124,10 +126,26 @@ pub fn get_uv_cache_dir() -> PathBuf {
 }
 
 pub fn get_linux_venv_base_dir() -> PathBuf {
+    let legacy = home_dir()
+        .join(".local")
+        .join("share")
+        .join("pytool")
+        .join("venvs");
+    if legacy.is_dir() {
+        return legacy;
+    }
     get_data_dir(OsKind::Linux).join("venvs")
 }
 
 pub fn get_pytool_venv_dir() -> PathBuf {
+    let legacy = home_dir()
+        .join(".local")
+        .join("share")
+        .join("pytool")
+        .join("venv");
+    if legacy.is_dir() {
+        return legacy;
+    }
     get_data_dir(OsKind::Linux).join("venv")
 }
 
@@ -143,7 +161,7 @@ pub fn get_environment_d_file() -> PathBuf {
     home_dir()
         .join(".config")
         .join("environment.d")
-        .join("pytool.conf")
+        .join("runbox.conf")
 }
 
 pub fn get_current_shell() -> String {
