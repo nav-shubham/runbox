@@ -48,13 +48,27 @@ pub fn render_uv_wrapper(
     let pytool_venv_expr = fmt_home_rel(pytool_venv_dir, "\"$HOME/.local/share/pytool/venv\"");
 
     format!(
-        r#"#!/usr/bin/env bash
+        r##"#!/usr/bin/env bash
 # Managed by runbox. Routes `uv` virtualenvs for projects under the shared
 # NTFS PythonTools root into ~/.local/share/pytool/venvs/<project> (or
 # ~/.local/share/pytool/venv for pytool itself), keeping Windows .venv safe.
 set -euo pipefail
 
 SELF_REAL="$(realpath -m "${{BASH_SOURCE[0]}}" 2>/dev/null || printf '%s' "${{BASH_SOURCE[0]}}")"
+
+is_uv_wrapper() {{
+    local path="$1"
+    local magic="" line="" i=0
+    IFS= read -r -n 2 magic <"$path" 2>/dev/null || return 1
+    [ "$magic" = '#!' ] || return 1
+    while [ "$i" -lt 5 ] && IFS= read -r line; do
+        case "$line" in
+            "# Managed by pytool."* | "# Managed by runbox."*) return 0 ;;
+        esac
+        i=$((i + 1))
+    done <"$path" 2>/dev/null
+    return 1
+}}
 
 find_real_uv() {{
     local dir cand cand_real
@@ -65,7 +79,7 @@ find_real_uv() {{
         cand="${{dir%/}}/uv"
         if [ -x "$cand" ] && [ ! -d "$cand" ]; then
             cand_real="$(realpath -m "$cand" 2>/dev/null || printf '%s' "$cand")"
-            if [ "$cand_real" != "$SELF_REAL" ]; then
+            if [ "$cand_real" != "$SELF_REAL" ] && ! is_uv_wrapper "$cand_real"; then
                 IFS="$old_ifs"
                 printf '%s\n' "$cand"
                 return 0
@@ -77,7 +91,7 @@ find_real_uv() {{
     for cand in "$HOME/.local/bin/uv" "$HOME/.cargo/bin/uv" "/usr/local/bin/uv" "/usr/bin/uv"; do
         if [ -x "$cand" ] && [ ! -d "$cand" ]; then
             cand_real="$(realpath -m "$cand" 2>/dev/null || printf '%s' "$cand")"
-            if [ "$cand_real" != "$SELF_REAL" ]; then
+            if [ "$cand_real" != "$SELF_REAL" ] && ! is_uv_wrapper "$cand_real"; then
                 printf '%s\n' "$cand"
                 return 0
             fi
@@ -187,7 +201,7 @@ if [ -n "$root_dir" ] && [[ "$target_dir" == "$root_dir/"* ]]; then
 fi
 
 exec "$REAL_UV" "$@"
-"#
+"##
     )
 }
 

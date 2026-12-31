@@ -448,7 +448,75 @@ fn cmd_add(args: AddCmdArgs) -> i32 {
         );
     }
 
+    auto_commit_config(&format!("feat: register '{}'", args.name));
     0
+}
+
+fn auto_commit_config(message: &str) {
+    let cfg_path = get_config_path();
+    let Some(repo_dir) = cfg_path.parent() else {
+        return;
+    };
+    if !repo_dir.join(".git").exists() {
+        return;
+    }
+    let Some(file_name) = cfg_path.file_name().and_then(|n| n.to_str()) else {
+        return;
+    };
+
+    let add = Command::new("git")
+        .args(["-C"])
+        .arg(repo_dir)
+        .args(["add", "--", file_name])
+        .status();
+    match add {
+        Ok(s) if s.success() => {}
+        Ok(s) => {
+            eprintln!("WARN: Auto-commit skipped (git add exited with {s}).");
+            return;
+        }
+        Err(e) => {
+            eprintln!("WARN: Auto-commit skipped (could not run git: {e}).");
+            return;
+        }
+    }
+
+    let has_staged = Command::new("git")
+        .args(["-C"])
+        .arg(repo_dir)
+        .args(["diff", "--cached", "--quiet", "--", file_name])
+        .status();
+    if let Ok(s) = has_staged {
+        if s.success() {
+            return;
+        }
+    }
+
+    let commit = Command::new("git")
+        .args(["-C"])
+        .arg(repo_dir)
+        .args(["commit", "-m", message])
+        .output();
+    match commit {
+        Ok(out) if out.status.success() => {
+            println!("Auto-committed {file_name}: {message}");
+        }
+        Ok(out) => {
+            let err = String::from_utf8_lossy(&out.stderr);
+            let err = err.trim();
+            if err.is_empty() {
+                eprintln!(
+                    "WARN: Auto-commit failed (git commit exited with {}).",
+                    out.status
+                );
+            } else {
+                eprintln!("WARN: Auto-commit failed: {err}");
+            }
+        }
+        Err(e) => {
+            eprintln!("WARN: Auto-commit failed (could not run git: {e}).");
+        }
+    }
 }
 
 fn cmd_remove(name: &str) -> i32 {
@@ -460,6 +528,7 @@ fn cmd_remove(name: &str) -> i32 {
                 ""
             };
             println!("Removed command '{name}', its shim{extra}.");
+            auto_commit_config(&format!("chore: remove '{name}'"));
             0
         }
         Ok(false) => {
