@@ -166,9 +166,7 @@ pub fn write_shim(name: &str, opts: WriteShimOptions<'_>) -> Result<PathBuf, Str
     let content = if is_exec {
         let info = opts.project_info.expect("checked");
         let Some(raw_target) = info.effective_target(OsKind::Linux) else {
-            return Err(format!(
-                "Command '{name}' has no Linux target configured."
-            ));
+            return Err(format!("Command '{name}' has no Linux target configured."));
         };
         let eff_root = opts
             .root_dir
@@ -325,9 +323,9 @@ pub fn add_project(opts: AddProjectOptions<'_>) -> Result<ProjectEntry, String> 
             };
 
             let portable_path = to_portable_project_path(&proj_path, &eff_root);
-            let platforms = opts.platforms.unwrap_or_else(|| {
-                SUPPORTED_PLATFORMS.iter().map(|s| s.to_string()).collect()
-            });
+            let platforms = opts
+                .platforms
+                .unwrap_or_else(|| SUPPORTED_PLATFORMS.iter().map(|s| s.to_string()).collect());
 
             ProjectEntry {
                 project_type: ProjectType::Python,
@@ -367,10 +365,7 @@ pub fn add_project(opts: AddProjectOptions<'_>) -> Result<ProjectEntry, String> 
                 };
                 if let Some(t) = active_target {
                     let resolved = resolve_target_path(t, &eff_root, &eff_root);
-                    resolved
-                        .parent()
-                        .unwrap_or(&eff_root)
-                        .to_path_buf()
+                    resolved.parent().unwrap_or(&eff_root).to_path_buf()
                 } else {
                     eff_root.clone()
                 }

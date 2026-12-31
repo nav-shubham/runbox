@@ -18,8 +18,8 @@ use crate::paths::{
 };
 use crate::platforms::{
     check_script_crlf, detect_terminal_emulator, find_case_mismatch, find_executable_on_path,
-    get_environment_d_file, get_wrapper_bin_dir, home_dir, inspect_ntfs_mount,
-    is_executable_file, shim_filename, suggest_fstab_line, OsKind,
+    get_environment_d_file, get_wrapper_bin_dir, home_dir, inspect_ntfs_mount, is_executable_file,
+    shim_filename, suggest_fstab_line, OsKind,
 };
 
 pub struct DoctorOptions<'a> {
@@ -50,7 +50,10 @@ pub fn run_doctor(opts: DoctorOptions<'_>) -> bool {
     if launcher_dir.is_dir() {
         println!(" [PASS] Launcher root: {}", launcher_dir.display());
     } else {
-        println!(" [FAIL] Launcher directory not found: {}", launcher_dir.display());
+        println!(
+            " [FAIL] Launcher directory not found: {}",
+            launcher_dir.display()
+        );
         all_ok = false;
     }
 
@@ -138,8 +141,8 @@ pub fn run_doctor(opts: DoctorOptions<'_>) -> bool {
         }
 
         let (user_parts, _) = get_user_path_from_registry();
-        let user_path_len: usize = user_parts.iter().map(String::len).sum::<usize>()
-            + user_parts.len().saturating_sub(1);
+        let user_path_len: usize =
+            user_parts.iter().map(String::len).sum::<usize>() + user_parts.len().saturating_sub(1);
         if user_path_len > 2048 {
             println!(
                 " [FAIL] User PATH length ({user_path_len} chars) exceeds Windows 2048-char limit."
@@ -154,10 +157,7 @@ pub fn run_doctor(opts: DoctorOptions<'_>) -> bool {
 
         let sys_parts = get_system_path_from_registry();
         if !sys_parts.is_empty() && !user_parts.is_empty() {
-            let sys_lower: Vec<String> = sys_parts
-                .iter()
-                .map(|p| p.to_ascii_lowercase())
-                .collect();
+            let sys_lower: Vec<String> = sys_parts.iter().map(|p| p.to_ascii_lowercase()).collect();
             let dupes = user_parts
                 .iter()
                 .filter(|p| sys_lower.contains(&p.to_ascii_lowercase()))
@@ -248,7 +248,10 @@ pub fn run_doctor(opts: DoctorOptions<'_>) -> bool {
                 }
             }
         } else {
-            println!(" [WARN] uv wrapper missing or invalid: {}", wrap_uv.display());
+            println!(
+                " [WARN] uv wrapper missing or invalid: {}",
+                wrap_uv.display()
+            );
             println!("        Fix: Run 'pytool install'.");
             all_ok = false;
         }
@@ -392,10 +395,7 @@ pub fn run_doctor(opts: DoctorOptions<'_>) -> bool {
             if !shim_path.is_file() {
                 issues.push(format!(
                     "Shim missing ({})",
-                    shim_path
-                        .file_name()
-                        .unwrap_or_default()
-                        .to_string_lossy()
+                    shim_path.file_name().unwrap_or_default().to_string_lossy()
                 ));
             } else if os == OsKind::Linux {
                 if !is_executable_file(&shim_path) {

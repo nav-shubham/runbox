@@ -29,7 +29,10 @@ pub fn current_target_asset() -> Result<&'static str, String> {
     } else if cfg!(all(target_os = "linux", target_arch = "x86_64")) {
         Ok("pytool-x86_64-unknown-linux-musl")
     } else {
-        Err("Self-update is currently supported only on x86_64 Windows and x86_64 Linux.".to_string())
+        Err(
+            "Self-update is currently supported only on x86_64 Windows and x86_64 Linux."
+                .to_string(),
+        )
     }
 }
 
@@ -103,10 +106,7 @@ pub fn replace_binary(current_exe: &Path, new_bytes: &[u8]) -> Result<(), String
         let _ = fs::set_permissions(&tmp_path, fs::Permissions::from_mode(0o755));
         fs::rename(&tmp_path, current_exe).map_err(|e| {
             let _ = fs::remove_file(&tmp_path);
-            format!(
-                "Failed to replace {}: {e}",
-                current_exe.display()
-            )
+            format!("Failed to replace {}: {e}", current_exe.display())
         })?;
     }
 
@@ -163,13 +163,23 @@ pub fn run_update(repo_override: Option<&str>, check_only: bool) -> Result<(), S
         .assets
         .iter()
         .find(|a| a.name == asset_name)
-        .ok_or_else(|| format!("Release {} does not contain asset '{asset_name}'.", release.tag_name))?;
+        .ok_or_else(|| {
+            format!(
+                "Release {} does not contain asset '{asset_name}'.",
+                release.tag_name
+            )
+        })?;
 
     let sums_asset = release
         .assets
         .iter()
         .find(|a| a.name == "SHA256SUMS.txt")
-        .ok_or_else(|| format!("Release {} does not contain SHA256SUMS.txt.", release.tag_name))?;
+        .ok_or_else(|| {
+            format!(
+                "Release {} does not contain SHA256SUMS.txt.",
+                release.tag_name
+            )
+        })?;
 
     println!("Downloading SHA256SUMS.txt...");
     let sums_text = download_string(&sums_asset.browser_download_url, current_ver)?;

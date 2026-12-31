@@ -314,8 +314,8 @@ pub fn save_local_state(state: &LocalState, state_path: Option<&Path>) -> io::Re
     let path = state_path
         .map(PathBuf::from)
         .unwrap_or_else(|| get_state_path(OsKind::current()));
-    let content = toml::to_string_pretty(state)
-        .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
+    let content =
+        toml::to_string_pretty(state).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
     atomic_write_bytes(&path, content.as_bytes())
 }
 
@@ -367,7 +367,12 @@ pub fn is_executable_file(path: &Path) -> bool {
 }
 
 pub fn detect_terminal_emulator() -> Option<&'static str> {
-    for candidate in ["x-terminal-emulator", "gnome-terminal", "konsole", "xfce4-terminal"] {
+    for candidate in [
+        "x-terminal-emulator",
+        "gnome-terminal",
+        "konsole",
+        "xfce4-terminal",
+    ] {
         if find_executable_on_path(candidate).is_some() {
             return Some(candidate);
         }
@@ -664,14 +669,12 @@ pub fn suggest_fstab_line(mount_point: Option<&str>) -> String {
 
 #[cfg(unix)]
 fn current_uid() -> Option<u32> {
-    fs::read_to_string("/proc/self/status")
-        .ok()
-        .and_then(|s| {
-            s.lines()
-                .find(|l| l.starts_with("Uid:"))
-                .and_then(|l| l.split_whitespace().nth(1))
-                .and_then(|v| v.parse().ok())
-        })
+    fs::read_to_string("/proc/self/status").ok().and_then(|s| {
+        s.lines()
+            .find(|l| l.starts_with("Uid:"))
+            .and_then(|l| l.split_whitespace().nth(1))
+            .and_then(|v| v.parse().ok())
+    })
 }
 
 #[cfg(not(unix))]
@@ -681,14 +684,12 @@ fn current_uid() -> Option<u32> {
 
 #[cfg(unix)]
 fn current_gid() -> Option<u32> {
-    fs::read_to_string("/proc/self/status")
-        .ok()
-        .and_then(|s| {
-            s.lines()
-                .find(|l| l.starts_with("Gid:"))
-                .and_then(|l| l.split_whitespace().nth(1))
-                .and_then(|v| v.parse().ok())
-        })
+    fs::read_to_string("/proc/self/status").ok().and_then(|s| {
+        s.lines()
+            .find(|l| l.starts_with("Gid:"))
+            .and_then(|l| l.split_whitespace().nth(1))
+            .and_then(|v| v.parse().ok())
+    })
 }
 
 #[cfg(not(unix))]

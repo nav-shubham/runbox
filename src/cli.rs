@@ -430,7 +430,9 @@ fn cmd_add(args: AddCmdArgs) -> i32 {
     if active_on_os {
         println!(
             "Shim created at {}",
-            get_commands_dir(os).join(shim_filename(&args.name, os)).display()
+            get_commands_dir(os)
+                .join(shim_filename(&args.name, os))
+                .display()
         );
         if info.project_type == ProjectType::Python && args.env {
             if let Err(e) = setup_project_environment(&resolved, Some(&info), os, false) {
@@ -518,10 +520,7 @@ fn cmd_info(name: &str) -> i32 {
                 "OK".to_string()
             };
             println!("Entry:       {entry}");
-            println!(
-                "Venv Python: {}",
-                py_exe.unwrap_or(expected_py).display()
-            );
+            println!("Venv Python: {}", py_exe.unwrap_or(expected_py).display());
             println!(
                 "Shim:        {} ({})",
                 shim_path.display(),
@@ -633,7 +632,10 @@ fn cmd_init(no_discover: bool) -> i32 {
     }
 
     match sync_shims(None, Some(&cmd_dir), None, os) {
-        Ok(n) => println!("Synchronized {n} command shim{}.", if n == 1 { "" } else { "s" }),
+        Ok(n) => println!(
+            "Synchronized {n} command shim{}.",
+            if n == 1 { "" } else { "s" }
+        ),
         Err(e) => {
             eprintln!("ERROR: {e}");
             return 1;
@@ -685,7 +687,11 @@ fn cmd_discover(auto_all: bool) -> i32 {
 
     if !registered.is_empty() {
         let names: Vec<&str> = registered.iter().map(|c| c.name.as_str()).collect();
-        println!("Already registered ({}): {}\n", registered.len(), names.join(", "));
+        println!(
+            "Already registered ({}): {}\n",
+            registered.len(),
+            names.join(", ")
+        );
     }
 
     if unregistered.is_empty() {
@@ -696,7 +702,11 @@ fn cmd_discover(auto_all: bool) -> i32 {
     println!("Python projects discovered:");
     println!("------------------------------------------------------------------------");
     for (idx, c) in unregistered.iter().enumerate() {
-        let venv_str = if c.has_venv { " [venv ready]" } else { " [no venv]" };
+        let venv_str = if c.has_venv {
+            " [venv ready]"
+        } else {
+            " [no venv]"
+        };
         let entry_str = c
             .entry_point
             .as_deref()
@@ -713,7 +723,11 @@ fn cmd_discover(auto_all: bool) -> i32 {
         } else {
             String::new()
         };
-        println!("{:2}. {:<24}{venv_str}{entry_str}{plat_str}", idx + 1, c.name);
+        println!(
+            "{:2}. {:<24}{venv_str}{entry_str}{plat_str}",
+            idx + 1,
+            c.name
+        );
     }
     println!("------------------------------------------------------------------------");
 
@@ -785,7 +799,10 @@ fn cmd_discover(auto_all: bool) -> i32 {
         }
     }
 
-    println!("\nRegistered {reg_count} project{}.", if reg_count == 1 { "" } else { "s" });
+    println!(
+        "\nRegistered {reg_count} project{}.",
+        if reg_count == 1 { "" } else { "s" }
+    );
     0
 }
 
@@ -882,7 +899,9 @@ fn cmd_install(name: Option<&str>) -> i32 {
             Ok((w, r)) => println!("Desktop entries: {w} generated, {r} removed."),
             Err(e) => eprintln!("WARN: {e}"),
         }
-        println!("\nNote: Restart your shell (or 'source ~/.bashrc' / '~/.zshrc') for CLI PATH changes.");
+        println!(
+            "\nNote: Restart your shell (or 'source ~/.bashrc' / '~/.zshrc') for CLI PATH changes."
+        );
         println!("      A logout/login is required for environment.d changes (desktop launcher / Alt+F2).");
     }
 
@@ -907,7 +926,10 @@ fn cmd_env(name: Option<&str>, all: bool, frozen: bool) -> i32 {
             .filter(|(_, info)| info.is_supported(os) && info.project_type == ProjectType::Python)
             .collect();
         if supported.is_empty() {
-            println!("No registered Python projects supported on {}.", os.as_str());
+            println!(
+                "No registered Python projects supported on {}.",
+                os.as_str()
+            );
             return 0;
         }
         let mut ok_count = 0usize;
@@ -968,7 +990,10 @@ fn cmd_env(name: Option<&str>, all: bool, frozen: bool) -> i32 {
 
     match setup_project_environment(&target_dir, proj, os, frozen) {
         Ok(venv_dir) => {
-            println!("Environment ready for '{proj_name}': {}", venv_dir.display());
+            println!(
+                "Environment ready for '{proj_name}': {}",
+                venv_dir.display()
+            );
             0
         }
         Err(e) => {
@@ -1018,7 +1043,10 @@ fn cmd_sync(frozen: bool) -> i32 {
         }
         let proj_dir = resolve_project_path(&info.path, Some(&root_dir), None, os);
         if !proj_dir.is_dir() {
-            println!("[SKIP] {name}: project directory missing ({})", proj_dir.display());
+            println!(
+                "[SKIP] {name}: project directory missing ({})",
+                proj_dir.display()
+            );
             continue;
         }
         if find_project_python(&proj_dir, Some(info), os).is_some() {
@@ -1035,9 +1063,16 @@ fn cmd_sync(frozen: bool) -> i32 {
     }
 
     if created == 0 && failed.is_empty() {
-        println!("All {} virtual environments are already present.", os.as_str());
+        println!(
+            "All {} virtual environments are already present.",
+            os.as_str()
+        );
     } else {
-        println!("Created {created} missing {} venv{}.", os.as_str(), if created == 1 { "" } else { "s" });
+        println!(
+            "Created {created} missing {} venv{}.",
+            os.as_str(),
+            if created == 1 { "" } else { "s" }
+        );
     }
 
     if failed.is_empty() {
@@ -1070,10 +1105,7 @@ fn cmd_open(name: &str) -> i32 {
     } else if proj.project_type == ProjectType::Exec {
         if let Some(raw_target) = proj.effective_target(os) {
             let target = resolve_target_path(&raw_target, &root_dir, &proj_dir);
-            target
-                .parent()
-                .map(PathBuf::from)
-                .unwrap_or(proj_dir)
+            target.parent().map(PathBuf::from).unwrap_or(proj_dir)
         } else {
             proj_dir
         }
@@ -1113,14 +1145,21 @@ fn cmd_open(name: &str) -> i32 {
             }
         }
         Err(e) => {
-            eprintln!("ERROR: Could not launch file manager for {}: {e}", folder.display());
+            eprintln!(
+                "ERROR: Could not launch file manager for {}: {e}",
+                folder.display()
+            );
             1
         }
     }
 }
 
 fn cmd_version() -> i32 {
-    println!("pytool version {} ({})", env!("CARGO_PKG_VERSION"), OsKind::current().as_str());
+    println!(
+        "pytool version {} ({})",
+        env!("CARGO_PKG_VERSION"),
+        OsKind::current().as_str()
+    );
     if let Some(uv_path) = find_executable_on_path("uv") {
         if let Ok(out) = Command::new(&uv_path).arg("--version").output() {
             if out.status.success() {

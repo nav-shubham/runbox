@@ -200,9 +200,7 @@ fn migrate_v1_project_path(raw: &str) -> String {
 }
 
 fn needs_migration(raw_table: &toml::Table) -> bool {
-    let version = raw_table
-        .get("schema_version")
-        .and_then(|v| v.as_integer());
+    let version = raw_table.get("schema_version").and_then(|v| v.as_integer());
     match version {
         Some(v) if v >= SCHEMA_VERSION as i64 => {}
         _ => return true,
@@ -319,8 +317,12 @@ fn backup_v1_config(config_path: &Path, raw_bytes: &[u8]) -> Result<PathBuf, Str
         .unwrap_or_else(|| "config.toml".to_string());
     let backup_path = config_path.with_file_name(format!("{fname}.bak-v1"));
     if !backup_path.exists() {
-        atomic_write_bytes(&backup_path, raw_bytes)
-            .map_err(|e| format!("Failed to write config backup {}: {e}", backup_path.display()))?;
+        atomic_write_bytes(&backup_path, raw_bytes).map_err(|e| {
+            format!(
+                "Failed to write config backup {}: {e}",
+                backup_path.display()
+            )
+        })?;
     }
     Ok(backup_path)
 }

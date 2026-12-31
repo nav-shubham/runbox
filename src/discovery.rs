@@ -273,8 +273,7 @@ pub fn discover_projects(
             });
 
         let py_exe = find_project_python(&child, None, os);
-        let is_registered =
-            registered.contains_key(&dirname) || registered_dirs.contains(&lower);
+        let is_registered = registered.contains_key(&dirname) || registered_dirs.contains(&lower);
         let (win_only, reasons) = detect_windows_only(&child, entry.as_deref());
         let suggested = if win_only {
             vec!["windows".to_string()]

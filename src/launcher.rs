@@ -75,7 +75,10 @@ fn run_python_project(
 ) -> i32 {
     if !project_dir.is_dir() {
         eprintln!("ERROR: Project '{name}' could not be started.\n");
-        eprintln!("Project directory does not exist:\n\n{}\n", project_dir.display());
+        eprintln!(
+            "Project directory does not exist:\n\n{}\n",
+            project_dir.display()
+        );
         eprintln!("Run:\n\n    pytool doctor\n\nto diagnose the problem.");
         return 1;
     }

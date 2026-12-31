@@ -81,9 +81,7 @@ pub fn format_path_expr(directory: &Path) -> String {
         .canonicalize()
         .unwrap_or_else(|_| directory.to_path_buf());
     if let Ok(rel) = dir_res.strip_prefix(&home_res) {
-        let rel_posix = rel
-            .to_string_lossy()
-            .replace('\\', "/");
+        let rel_posix = rel.to_string_lossy().replace('\\', "/");
         if rel_posix.is_empty() || rel_posix == "." {
             "$HOME".to_string()
         } else {
@@ -112,16 +110,9 @@ pub fn format_env_d_path_expr(directory: &Path) -> String {
     }
 }
 
-pub fn render_path_block(
-    commands_dir: &Path,
-    shell: &str,
-    wrapper_dir: Option<&Path>,
-) -> String {
+pub fn render_path_block(commands_dir: &Path, shell: &str, wrapper_dir: Option<&Path>) -> String {
     let target_expr = format_path_expr(commands_dir);
-    let default_wrap = commands_dir
-        .parent()
-        .unwrap_or(commands_dir)
-        .join("bin");
+    let default_wrap = commands_dir.parent().unwrap_or(commands_dir).join("bin");
     let wrap = wrapper_dir.unwrap_or(&default_wrap);
     let wrap_expr = format_path_expr(wrap);
     let body = if shell == "fish" {
@@ -134,10 +125,7 @@ pub fn render_path_block(
 
 pub fn render_environment_d_content(commands_dir: &Path, wrapper_dir: Option<&Path>) -> String {
     let target_expr = format_env_d_path_expr(commands_dir);
-    let default_wrap = commands_dir
-        .parent()
-        .unwrap_or(commands_dir)
-        .join("bin");
+    let default_wrap = commands_dir.parent().unwrap_or(commands_dir).join("bin");
     let wrap = wrapper_dir.unwrap_or(&default_wrap);
     let wrap_expr = format_env_d_path_expr(wrap);
     format!("PATH={wrap_expr}:{target_expr}:${{PATH}}\n")
@@ -337,14 +325,14 @@ pub fn get_target_rc_files(home: &Path, shell: Option<&str>) -> Vec<(PathBuf, &'
     match active_shell.as_str() {
         "zsh" => add(home.join(".zshrc"), "zsh"),
         "bash" => add(home.join(".bashrc"), "bash"),
-        "fish" => add(home.join(".config").join("fish").join("config.fish"), "fish"),
+        "fish" => add(
+            home.join(".config").join("fish").join("config.fish"),
+            "fish",
+        ),
         _ => {}
     }
 
-    for (rc, kind) in [
-        (home.join(".bashrc"), "bash"),
-        (home.join(".zshrc"), "zsh"),
-    ] {
+    for (rc, kind) in [(home.join(".bashrc"), "bash"), (home.join(".zshrc"), "zsh")] {
         if rc.is_file() {
             add(rc, kind);
         }
@@ -399,10 +387,7 @@ pub fn setup_linux_path(
     shell: Option<&str>,
     wrapper_dir: Option<&Path>,
 ) -> Result<Vec<(PathBuf, &'static str)>, String> {
-    let default_wrap = commands_dir
-        .parent()
-        .unwrap_or(commands_dir)
-        .join("bin");
+    let default_wrap = commands_dir.parent().unwrap_or(commands_dir).join("bin");
     let wrap = wrapper_dir.unwrap_or(&default_wrap);
     let mut results = Vec::new();
 
@@ -594,9 +579,15 @@ mod win_reg {
                 &mut hkey,
             );
             if open_res != ERROR_SUCCESS {
-                return Err(format!("Failed to open HKCU\\Environment (error {open_res})"));
+                return Err(format!(
+                    "Failed to open HKCU\\Environment (error {open_res})"
+                ));
             }
-            let write_type = if reg_type == 0 { REG_EXPAND_SZ } else { reg_type };
+            let write_type = if reg_type == 0 {
+                REG_EXPAND_SZ
+            } else {
+                reg_type
+            };
             let set_res = RegSetValueExW(
                 hkey,
                 value_w.as_ptr(),

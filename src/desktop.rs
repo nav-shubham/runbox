@@ -3,9 +3,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use crate::config::ProjectEntry;
-use crate::platforms::{
-    atomic_write_text, detect_terminal_emulator, get_applications_dir, OsKind,
-};
+use crate::platforms::{atomic_write_text, detect_terminal_emulator, get_applications_dir, OsKind};
 
 pub const DESKTOP_PREFIX: &str = "pytool-";
 
@@ -24,8 +22,7 @@ pub fn desktop_entry_path(name: &str, applications_dir: Option<&Path>) -> PathBu
 pub fn shell_quote(s: &str) -> String {
     if !s.is_empty()
         && s.bytes().all(|b| {
-            b.is_ascii_alphanumeric()
-                || matches!(b, b'_' | b'-' | b'.' | b'/' | b':' | b'+' | b'=')
+            b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.' | b'/' | b':' | b'+' | b'=')
         })
     {
         return s.to_string();

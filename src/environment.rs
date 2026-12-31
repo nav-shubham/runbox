@@ -137,7 +137,10 @@ pub fn setup_project_environment(
         .canonicalize()
         .unwrap_or_else(|_| project_dir.to_path_buf());
     if !proj_dir.is_dir() {
-        return Err(format!("Project directory not found: {}", proj_dir.display()));
+        return Err(format!(
+            "Project directory not found: {}",
+            proj_dir.display()
+        ));
     }
 
     let pyproject = proj_dir.join("pyproject.toml");
@@ -146,8 +149,9 @@ pub fn setup_project_environment(
     if os == OsKind::Linux {
         let venv_dir = get_linux_venv_dir(&proj_dir, entry);
         if let Some(parent) = venv_dir.parent() {
-            fs::create_dir_all(parent)
-                .map_err(|e| format!("Failed to create venv parent dir {}: {e}", parent.display()))?;
+            fs::create_dir_all(parent).map_err(|e| {
+                format!("Failed to create venv parent dir {}: {e}", parent.display())
+            })?;
         }
 
         let cache_dir = env::var("UV_CACHE_DIR")
@@ -244,7 +248,10 @@ pub fn setup_project_environment(
                     ));
                 }
             } else {
-                println!("Virtual environment already exists at {}.", venv_dir.display());
+                println!(
+                    "Virtual environment already exists at {}.",
+                    venv_dir.display()
+                );
             }
         }
 
@@ -252,7 +259,8 @@ pub fn setup_project_environment(
     }
 
     // Windows: keep venv strictly inside the project folder (or venv_windows override)
-    let venv_dir = if let Some(raw) = entry.and_then(|e| e.effective_venv_override(OsKind::Windows)) {
+    let venv_dir = if let Some(raw) = entry.and_then(|e| e.effective_venv_override(OsKind::Windows))
+    {
         let expanded = expand_env_vars(raw);
         let p = PathBuf::from(&expanded);
         if is_absolute_any_os(&expanded) {

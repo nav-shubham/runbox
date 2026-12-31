@@ -21,9 +21,7 @@ use pytool::paths::{
     environment_d_has_path, is_dir_in_path_list, rc_file_has_path, remove_managed_block,
     render_path_block, setup_linux_path, upsert_managed_block, PATH_BLOCK_END, PATH_BLOCK_START,
 };
-use pytool::platforms::{
-    check_script_crlf, find_case_mismatch, inspect_ntfs_mount, OsKind,
-};
+use pytool::platforms::{check_script_crlf, find_case_mismatch, inspect_ntfs_mount, OsKind};
 use pytool::registry::{
     add_project, detect_entry_point, remove_project, sanitize_command_name, sync_shims, write_shim,
     AddProjectOptions, WriteShimOptions,
@@ -63,7 +61,10 @@ fn test_load_empty_and_save_atomic() {
     let loaded = load_config(Some(&cfg_path), true).unwrap();
     assert_eq!(loaded.projects["demo"].path, "demo_proj");
     assert_eq!(loaded.projects["demo"].project_type, ProjectType::Python);
-    assert_eq!(loaded.projects["demo"].effective_entry(OsKind::Linux), "main.py");
+    assert_eq!(
+        loaded.projects["demo"].effective_entry(OsKind::Linux),
+        "main.py"
+    );
 
     let leftovers: Vec<_> = fs::read_dir(tmp.path())
         .unwrap()
@@ -122,7 +123,10 @@ fn test_cross_os_paths_and_overrides() {
     );
     assert_eq!(res_v1, proj_dir.canonicalize().unwrap());
 
-    assert_eq!(to_portable_project_path(&proj_dir, tmp.path()), "my_project");
+    assert_eq!(
+        to_portable_project_path(&proj_dir, tmp.path()),
+        "my_project"
+    );
 
     let mut cfg = Config::empty();
     cfg.roots
@@ -255,8 +259,20 @@ fn test_add_and_remove_python_and_exec() {
     assert_eq!(exec_info.project_type, ProjectType::Exec);
 
     // Repeat sync_shims is idempotent
-    let n1 = sync_shims(Some(&cfg_path), Some(&cmd_dir), Some(&root), OsKind::current()).unwrap();
-    let n2 = sync_shims(Some(&cfg_path), Some(&cmd_dir), Some(&root), OsKind::current()).unwrap();
+    let n1 = sync_shims(
+        Some(&cfg_path),
+        Some(&cmd_dir),
+        Some(&root),
+        OsKind::current(),
+    )
+    .unwrap();
+    let n2 = sync_shims(
+        Some(&cfg_path),
+        Some(&cmd_dir),
+        Some(&root),
+        OsKind::current(),
+    )
+    .unwrap();
     assert_eq!(n1, 2);
     assert_eq!(n2, 2);
 
@@ -284,10 +300,18 @@ fn test_discovery_and_windows_only_detection() {
         fs::write(d.join(file), content).unwrap();
     };
 
-    make("crossproj", "main.py", "# mentions winreg only in comment\nprint('ok')\n");
+    make(
+        "crossproj",
+        "main.py",
+        "# mentions winreg only in comment\nprint('ok')\n",
+    );
     make("regproj", "main.py", "import winreg\nprint('win')\n");
     make("w32proj", "app.py", "from win32api import GetVersion\n");
-    make("dllproj", "main.py", "import ctypes\nx = ctypes.windll.user32\n");
+    make(
+        "dllproj",
+        "main.py",
+        "import ctypes\nx = ctypes.windll.user32\n",
+    );
     let bat_dir = tmp.path().join("batproj");
     fs::create_dir_all(&bat_dir).unwrap();
     fs::write(bat_dir.join("requirements.txt"), "").unwrap();
@@ -381,7 +405,12 @@ fn test_missing_venv_and_missing_target_errors() {
             target_windows: None,
             target_linux: None,
             venv_windows: None,
-            venv_linux: Some(tmp.path().join("missing_venv").to_string_lossy().into_owned()),
+            venv_linux: Some(
+                tmp.path()
+                    .join("missing_venv")
+                    .to_string_lossy()
+                    .into_owned(),
+            ),
             cwd: None,
             platforms: vec!["windows".to_string(), "linux".to_string()],
         },
@@ -421,7 +450,13 @@ fn test_missing_venv_and_missing_target_errors() {
     save_config(&cfg, Some(&cfg_path)).unwrap();
 
     assert_eq!(
-        run_project_with_context("unregistered", &[], Some(&cfg_path), Some(root), OsKind::current()),
+        run_project_with_context(
+            "unregistered",
+            &[],
+            Some(&cfg_path),
+            Some(root),
+            OsKind::current()
+        ),
         1
     );
     assert_eq!(
@@ -429,11 +464,23 @@ fn test_missing_venv_and_missing_target_errors() {
         1
     );
     assert_eq!(
-        run_project_with_context("notarget", &[], Some(&cfg_path), Some(root), OsKind::current()),
+        run_project_with_context(
+            "notarget",
+            &[],
+            Some(&cfg_path),
+            Some(root),
+            OsKind::current()
+        ),
         1
     );
     assert_eq!(
-        run_project_with_context("missingfile", &[], Some(&cfg_path), Some(root), OsKind::current()),
+        run_project_with_context(
+            "missingfile",
+            &[],
+            Some(&cfg_path),
+            Some(root),
+            OsKind::current()
+        ),
         1
     );
 }
@@ -445,7 +492,10 @@ fn test_path_detection_managed_blocks_and_repeat_installs() {
     fs::create_dir_all(&target).unwrap();
     let other = tmp.path().join("other");
 
-    assert!(is_dir_in_path_list(&target, &[other.clone(), target.clone()]));
+    assert!(is_dir_in_path_list(
+        &target,
+        &[other.clone(), target.clone()]
+    ));
     assert!(!is_dir_in_path_list(&target, &[other]));
 
     let fake_home = tmp.path().join("home");
@@ -454,11 +504,24 @@ fn test_path_detection_managed_blocks_and_repeat_installs() {
     fs::write(&rc_file, "# existing\nalias ll='ls -la'\n").unwrap();
 
     let block_v1 = format!("{PATH_BLOCK_START}\nexport PATH=\"/old:$PATH\"\n{PATH_BLOCK_END}\n");
-    let block_v2 = render_path_block(&fake_home.join(".local/share/pytool/commands"), "bash", None);
+    let block_v2 = render_path_block(
+        &fake_home.join(".local/share/pytool/commands"),
+        "bash",
+        None,
+    );
 
-    assert_eq!(upsert_managed_block(&rc_file, &block_v1).unwrap(), "inserted");
-    assert_eq!(upsert_managed_block(&rc_file, &block_v1).unwrap(), "unchanged");
-    assert_eq!(upsert_managed_block(&rc_file, &block_v2).unwrap(), "updated");
+    assert_eq!(
+        upsert_managed_block(&rc_file, &block_v1).unwrap(),
+        "inserted"
+    );
+    assert_eq!(
+        upsert_managed_block(&rc_file, &block_v1).unwrap(),
+        "unchanged"
+    );
+    assert_eq!(
+        upsert_managed_block(&rc_file, &block_v2).unwrap(),
+        "updated"
+    );
     let text = fs::read_to_string(&rc_file).unwrap();
     assert_eq!(text.matches(PATH_BLOCK_START).count(), 1);
     assert!(text.contains("alias ll='ls -la'"));
@@ -473,7 +536,12 @@ fn test_path_detection_managed_blocks_and_repeat_installs() {
     setup_linux_path(&cmd_dir, &fake_home, Some("zsh"), None).unwrap();
     let second = setup_linux_path(&cmd_dir, &fake_home, Some("zsh"), None).unwrap();
     for (p, action) in &second {
-        assert_eq!(*action, "unchanged", "expected unchanged for {}", p.display());
+        assert_eq!(
+            *action,
+            "unchanged",
+            "expected unchanged for {}",
+            p.display()
+        );
     }
     assert!(rc_file_has_path(&fake_home.join(".profile"), &cmd_dir));
     assert!(rc_file_has_path(&fake_home.join(".zshrc"), &cmd_dir));
@@ -521,11 +589,19 @@ fn test_crlf_case_mismatch_and_ntfs_mount_detection() {
     let real = tmp.path().join("MyProj");
     fs::create_dir_all(&real).unwrap();
     fs::write(real.join("App.py"), "print(1)\n").unwrap();
-    assert_eq!(find_case_mismatch(tmp.path(), "myproj").as_deref(), Some("MyProj"));
+    assert_eq!(
+        find_case_mismatch(tmp.path(), "myproj").as_deref(),
+        Some("MyProj")
+    );
     assert!(find_case_mismatch(tmp.path(), "MyProj").is_none());
 
     let unmounted = "/dev/sda2 / ext4 rw,relatime 0 0\n";
-    let st = inspect_ntfs_mount(Path::new("/mnt/d/PythonTools"), Some(unmounted), Some("/mnt/d"), false);
+    let st = inspect_ntfs_mount(
+        Path::new("/mnt/d/PythonTools"),
+        Some(unmounted),
+        Some("/mnt/d"),
+        false,
+    );
     assert!(!st.ok());
     assert!(!st.is_mounted);
 }
